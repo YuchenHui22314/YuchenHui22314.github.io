@@ -101,6 +101,10 @@
 /* Dream chart stars are links */
 .chart a.dream-star path{fill:var(--gold)}
 .chart a.dream-star:hover path,.chart a.dream-star:focus path{fill:var(--n-ink)}
+/* Dates on the inner rings appear only while their star is hovered or focused. The
+   outline in the page colour keeps them readable where they cross a star or a ring. */
+.chart a.dream-star.quiet text{opacity:0;pointer-events:none;transition:opacity .15s;stroke:var(--n-paper);stroke-width:4px;stroke-linejoin:round;paint-order:stroke}
+.chart a.dream-star.quiet:hover text,.chart a.dream-star.quiet:focus text{opacity:1}
 
 /* Plain pages (Q&A box, admin) */
 .page-body{max-width:none}

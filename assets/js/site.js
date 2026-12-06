@@ -286,11 +286,13 @@ if (progress && read) {
 /* ---------- Dreams: keep the star labels on the chart from overlapping ----------
    Stars a few days apart sit side by side, and their date labels can land on each other
    or on a neighbouring star. First the year on each ring slides sideways along the top
-   until no star covers it. Then the date labels are placed newest first; one that hits a
-   star, the chart's own text or a label already placed takes the nearest free spot a few
-   pixels away, trying its data-push direction first and sideways moves last. The boxes
-   follow the digits (about 10px tall), not the font's full line height. Without the
-   script the labels only overlap; the list next to the chart has the dates. */
+   until no star covers it. Then the date labels are placed, the ones always on show first
+   and then the inner rings' "quiet" ones that appear on hover; one that hits a star, the
+   chart's own text or a label already placed takes the nearest free spot a few pixels
+   away, trying its data-push direction first and sideways moves last. Star boxes shrink
+   with the star (data-k). The boxes follow the digits (about 10px tall), not the font's
+   full line height. Without the script the labels only overlap; the list next to the
+   chart has the dates. */
 const LABEL_MOVES = [];
 for (let dy = -42; dy <= 42; dy += 6) for (let dx = -24; dx <= 24; dx += 6) LABEL_MOVES.push([dx, dy]);
 LABEL_MOVES.sort((p, q) => (Math.abs(p[0]) * 1.5 + Math.abs(p[1])) - (Math.abs(q[0]) * 1.5 + Math.abs(q[1])) || q[1] - p[1]);
@@ -310,7 +312,8 @@ function unclutterStars() {
       const m = /translate\(([-\d.]+)[ ,]+([-\d.]+)\)/.exec(a.querySelector('g').getAttribute('transform') || '');
       return m && { a, sx: +m[1], sy: +m[2] };
     }).filter(Boolean);
-    const boxes = stars.map(({ sx, sy }) => ({ x: sx - 10, y: sy - 10, w: 20, h: 20 }));
+    // Stars on inner rings are drawn smaller (data-k), so their boxes shrink with them.
+    const boxes = stars.map(({ a, sx, sy }) => { const h = 10 * (+a.dataset.k || 1); return { x: sx - h, y: sy - h, w: 2 * h, h: 2 * h }; });
     // Each ring's year slides along the top of its ring to a spot no star covers.
     svg.querySelectorAll('text.yr').forEach((t) => {
       if (t.dataset.x0 == null) t.dataset.x0 = t.getAttribute('x');
@@ -329,15 +332,18 @@ function unclutterStars() {
       t.setAttribute('x', t.dataset.x0);
       t.setAttribute('y', t.dataset.y0);
       const b = t.getBBox();
-      return { t, dir: t.dataset.push === 'up' ? -1 : 1, x0: b.x + sx, y0: +t.dataset.y0 + sy - 10, w: b.width, h: 11 };
+      return { t, quiet: a.classList.contains('quiet'), ring: Math.round(Math.hypot(sx, sy) / 5), dir: t.dataset.push === 'up' ? -1 : 1, x0: b.x + sx, y0: +t.dataset.y0 + sy - 10, w: b.width, h: 11 };
     }).filter(Boolean);
+    // Labels always on show choose first, inner rings (least room) before outer ones. Quiet
+    // labels (shown one at a time on hover) then keep clear of those, but not of each other.
+    labels.sort((p, q) => p.quiet - q.quiet || p.ring - q.ring);
     const free = (x, y, l) => !boxes.some((o) => hits({ x, y, w: l.w, h: l.h }, o));
     for (const l of labels) {
       const [dx, dy] = LABEL_MOVES.find(([dx, dy]) => free(l.x0 + dx, l.y0 + dy * l.dir, l)) || [0, 0];
       l.x = l.x0 + dx; l.y = l.y0 + dy * l.dir;
       if (dx) l.t.setAttribute('x', +l.t.dataset.x0 + dx);
       if (dy) l.t.setAttribute('y', +l.t.dataset.y0 + dy * l.dir);
-      boxes.push(l);
+      if (!l.quiet) boxes.push(l);
     }
   });
 }
