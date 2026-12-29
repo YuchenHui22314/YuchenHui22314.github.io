@@ -101,10 +101,26 @@
 /* Dream chart stars are links */
 .chart a.dream-star path{fill:var(--gold)}
 .chart a.dream-star:hover path,.chart a.dream-star:focus path{fill:var(--n-ink)}
-/* Dates on the inner rings appear only while their star is hovered or focused. The
-   outline in the page colour keeps them readable where they cross a star or a ring. */
-.chart a.dream-star.quiet text{opacity:0;pointer-events:none;transition:opacity .15s;stroke:var(--n-paper);stroke-width:4px;stroke-linejoin:round;paint-order:stroke}
-.chart a.dream-star.quiet:hover text,.chart a.dream-star.quiet:focus text{opacity:1}
+/* One year at a time: the other years' stars, and their entries in the list, are hidden. */
+.chart .dream-year.is-off{display:none}
+.dentry[hidden]{display:none}
+/* The years as a timeline below the chart: a line through one dot per year (filled for the
+   year on show), each with its count, between buttons that step a year back or forward. */
+.dream-years{display:flex;align-items:center;gap:8px;max-width:440px;margin:14px auto 0}
+.dream-years[hidden]{display:none}
+.dy-step{flex:none;width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--n-ink) 38%,transparent);background:none;color:var(--n-ink);cursor:pointer;transition:border-color .18s,opacity .18s}
+.dy-step svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dy-step:hover{border-color:var(--gold)}
+.dy-step[aria-disabled="true"]{opacity:.35;cursor:default;border-color:color-mix(in srgb,var(--n-ink) 38%,transparent)}
+.dy-axis{position:relative;flex:1;display:flex;justify-content:space-between}
+.dy-axis::before{content:"";position:absolute;left:22px;right:22px;top:13px;border-top:1px solid color-mix(in srgb,var(--n-ink) 30%,transparent)}
+.dy-node{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:44px;min-height:44px;padding:7px 4px 0;border:0;background:none;color:var(--n-soft);font:500 14px/1.25 var(--f-ui);letter-spacing:.04em;cursor:pointer;transition:color .18s}
+.dy-node i{width:12px;height:12px;box-sizing:border-box;border-radius:50%;border:1.5px solid var(--gold);background:var(--paper)}
+.dy-node small{font-size:12px;letter-spacing:.02em}
+:root[lang^="zh"] .dy-node small{font-family:var(--f-cn)}
+.dy-node:hover,.dy-node[aria-pressed="true"]{color:var(--n-ink)}
+.dy-node[aria-pressed="true"] i{background:var(--gold)}
+@media (prefers-reduced-motion:reduce){.dy-step,.dy-node{transition:none}}
 
 /* Plain pages (Q&A box, admin) */
 .page-body{max-width:none}

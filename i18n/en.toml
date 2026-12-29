@@ -139,7 +139,10 @@ fig = "Fig."
 reading_time = "{{ .Count }} min read"
 
 # Dreams
-dream_cap = "Each star is a dream: the angle is the date, the ring is the year."
+dream_cap = "Each star is a dream; the angle is the date."
+dream_pick_year = "Choose a year"
+dream_prev_year = "Previous year"
+dream_next_year = "Next year"
 months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
 dreams_h = "Dreams so far"
 dreams_empty = "Every dream I write down adds a star to the chart."

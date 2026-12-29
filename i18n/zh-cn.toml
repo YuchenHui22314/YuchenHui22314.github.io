@@ -143,7 +143,10 @@ fig = "图"
 reading_time = "约 {{ .Count }} 分钟"
 
 # 梦境
-dream_cap = "每颗星是一个梦：角度是日期，圈是年份。"
+dream_cap = "每颗星是一个梦，角度是日期。"
+dream_pick_year = "选择年份"
+dream_prev_year = "上一年"
+dream_next_year = "下一年"
 months = "一月 二月 三月 四月 五月 六月 七月 八月 九月 十月 十一月 十二月"
 dreams_h = "记下的梦"
 dreams_empty = "每记下一个梦，星图上就多一颗星。"

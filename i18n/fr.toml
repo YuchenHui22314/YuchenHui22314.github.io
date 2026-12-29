@@ -139,7 +139,10 @@ fig = "Fig."
 reading_time = "{{ .Count }} min de lecture"
 
 # Rêves
-dream_cap = "Chaque étoile est un rêve : l’angle donne la date, l’anneau donne l’année."
+dream_cap = "Chaque étoile est un rêve ; l’angle donne la date."
+dream_pick_year = "Choisir une année"
+dream_prev_year = "Année précédente"
+dream_next_year = "Année suivante"
 months = "janv. févr. mars avr. mai juin juil. août sept. oct. nov. déc."
 dreams_h = "Rêves notés"
 dreams_empty = "Chaque rêve noté ajoute une étoile à la carte."

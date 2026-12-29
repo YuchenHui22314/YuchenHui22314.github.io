@@ -285,19 +285,14 @@ if (progress && read) {
 
 /* ---------- Dreams: keep the star labels on the chart from overlapping ----------
    Stars a few days apart sit side by side, and their date labels can land on each other
-   or on a neighbouring star. First the year on each ring slides sideways along the top
-   until no star covers it. Then the date labels are placed, the ones always on show first
-   and then the inner rings' "quiet" ones that appear on hover; one that hits a star, the
+   or on a neighbouring star. Only the year on show counts. A label that hits a star, the
    chart's own text or a label already placed takes the nearest free spot a few pixels
-   away, trying its data-push direction first and sideways moves last. Star boxes shrink
-   with the star (data-k). The boxes follow the digits (about 10px tall), not the font's
-   full line height. Without the script the labels only overlap; the list next to the
-   chart has the dates. */
+   away, trying its data-push direction first and sideways moves last. The boxes follow
+   the digits (about 10px tall), not the font's full line height. Without the script the
+   labels only overlap; the list next to the chart has the dates. */
 const LABEL_MOVES = [];
 for (let dy = -42; dy <= 42; dy += 6) for (let dx = -24; dx <= 24; dx += 6) LABEL_MOVES.push([dx, dy]);
 LABEL_MOVES.sort((p, q) => (Math.abs(p[0]) * 1.5 + Math.abs(p[1])) - (Math.abs(q[0]) * 1.5 + Math.abs(q[1])) || q[1] - p[1]);
-const YEAR_MOVES = [0];
-for (let d = 8; d <= 96; d += 8) YEAR_MOVES.push(-d, d);
 function unclutterStars() {
   document.querySelectorAll('svg.chart').forEach((svg) => {
     const inv = svg.getScreenCTM()?.inverse();
@@ -308,23 +303,13 @@ function unclutterStars() {
       return { x: p.x, y: p.y + (q.y - p.y) * 0.2, w: q.x - p.x, h: (q.y - p.y) * 0.6 };
     };
     const hits = (b, o) => b.x < o.x + o.w + 3 && b.x + b.w + 3 > o.x && b.y < o.y + o.h + 1 && b.y + b.h + 1 > o.y;
-    const stars = [...svg.querySelectorAll('.dream-star')].map((a) => {
+    const stars = [...svg.querySelectorAll('.dream-star')].filter((a) => !a.closest('.is-off')).map((a) => {
       const m = /translate\(([-\d.]+)[ ,]+([-\d.]+)\)/.exec(a.querySelector('g').getAttribute('transform') || '');
       return m && { a, sx: +m[1], sy: +m[2] };
     }).filter(Boolean);
-    // Stars on inner rings are drawn smaller (data-k), so their boxes shrink with them.
-    const boxes = stars.map(({ a, sx, sy }) => { const h = 10 * (+a.dataset.k || 1); return { x: sx - h, y: sy - h, w: 2 * h, h: 2 * h }; });
-    // Each ring's year slides along the top of its ring to a spot no star covers.
-    svg.querySelectorAll('text.yr').forEach((t) => {
-      if (t.dataset.x0 == null) t.dataset.x0 = t.getAttribute('x');
-      t.setAttribute('x', t.dataset.x0);
-      const b = boxOf(t);
-      const dx = YEAR_MOVES.find((d) => !boxes.some((o) => hits({ ...b, x: b.x + d }, o))) || 0;
-      if (dx) t.setAttribute('x', +t.dataset.x0 + dx);
-      boxes.push({ ...b, x: b.x + dx });
-    });
-    // The month names are in the way too.
-    svg.querySelectorAll('text').forEach((t) => { if (!t.closest('.dream-star') && !t.classList.contains('yr')) boxes.push(boxOf(t)); });
+    const boxes = stars.map(({ sx, sy }) => ({ x: sx - 10, y: sy - 10, w: 20, h: 20 }));
+    // The month names and the year in the middle are in the way too.
+    svg.querySelectorAll('text').forEach((t) => { if (!t.closest('.dream-star') && !t.closest('.is-off')) boxes.push(boxOf(t)); });
     const labels = stars.map(({ a, sx, sy }) => {
       const t = a.querySelector('text');
       if (!t) return null;
@@ -332,20 +317,48 @@ function unclutterStars() {
       t.setAttribute('x', t.dataset.x0);
       t.setAttribute('y', t.dataset.y0);
       const b = t.getBBox();
-      return { t, quiet: a.classList.contains('quiet'), ring: Math.round(Math.hypot(sx, sy) / 5), dir: t.dataset.push === 'up' ? -1 : 1, x0: b.x + sx, y0: +t.dataset.y0 + sy - 10, w: b.width, h: 11 };
+      return { t, dir: t.dataset.push === 'up' ? -1 : 1, x0: b.x + sx, y0: +t.dataset.y0 + sy - 10, w: b.width, h: 11 };
     }).filter(Boolean);
-    // Labels always on show choose first, inner rings (least room) before outer ones. Quiet
-    // labels (shown one at a time on hover) then keep clear of those, but not of each other.
-    labels.sort((p, q) => p.quiet - q.quiet || p.ring - q.ring);
     const free = (x, y, l) => !boxes.some((o) => hits({ x, y, w: l.w, h: l.h }, o));
     for (const l of labels) {
       const [dx, dy] = LABEL_MOVES.find(([dx, dy]) => free(l.x0 + dx, l.y0 + dy * l.dir, l)) || [0, 0];
       l.x = l.x0 + dx; l.y = l.y0 + dy * l.dir;
       if (dx) l.t.setAttribute('x', +l.t.dataset.x0 + dx);
       if (dy) l.t.setAttribute('y', +l.t.dataset.y0 + dy * l.dir);
-      if (!l.quiet) boxes.push(l);
+      boxes.push(l);
     }
   });
+}
+
+/* ---------- Dreams: one year at a time ----------
+   The timeline below the chart picks the year: its stars show, the other years' stars and
+   list entries hide, and the step buttons go one year back or forward (dimmed at either
+   end, but still focusable). The newest year is on show to start with. */
+function pickDreamYear(year) {
+  document.querySelectorAll('.dream-year').forEach((g) => g.classList.toggle('is-off', g.dataset.year !== year));
+  document.querySelectorAll('.dentry[data-year]').forEach((e) => { e.hidden = e.dataset.year !== year; });
+  const nodes = [...document.querySelectorAll('.dy-node')];
+  nodes.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.year === year)));
+  const i = nodes.findIndex((b) => b.dataset.year === year);
+  document.querySelectorAll('.dy-step').forEach((b) => {
+    const j = i + Number(b.dataset.step);
+    b.setAttribute('aria-disabled', String(j < 0 || j >= nodes.length));
+  });
+  unclutterStars();
+}
+const dreamYears = document.querySelector('.dream-years');
+if (dreamYears) {
+  dreamYears.hidden = false;
+  dreamYears.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.getAttribute('aria-disabled') === 'true') return;
+    const nodes = [...dreamYears.querySelectorAll('.dy-node')];
+    if (b.dataset.year) { pickDreamYear(b.dataset.year); return; }
+    const next = nodes[nodes.findIndex((n) => n.getAttribute('aria-pressed') === 'true') + Number(b.dataset.step)];
+    if (next) pickDreamYear(next.dataset.year);
+  });
+  const on = dreamYears.querySelector('.dy-node[aria-pressed="true"]');
+  if (on) pickDreamYear(on.dataset.year);
 }
 if (document.querySelector('.dream-star')) {
   unclutterStars();
